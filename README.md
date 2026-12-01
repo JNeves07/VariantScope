@@ -2,6 +2,8 @@
 
 > Da variante genômica ao panorama de ensaios clínicos — com fontes rastreáveis, sem "achados" inventados por IA.
 
+**Aplicação pública:** <https://variant-scope.vercel.app> · documentação em `/api/docs`.
+
 **VariantScope** é uma aplicação full-stack que recebe um rsID (`rs113488022`) ou uma alteração proteica
 (`BRAF V600E`, `BRAF p.Val600Glu`) e devolve um **brief de pesquisa**: resolução da variante, significado
 ClinVar, literatura PubMed graduada por nível de evidência e o cenário de ensaios do ClinicalTrials.gov —
@@ -127,6 +129,11 @@ O banco de cache fica no volume `variantscope-data`.
 Deploy em produção: <https://variant-scope.vercel.app> (espelho da equipe: <https://variant-scope-marcelejoao7-9881.vercel.app>).
 Healthcheck: `/api/health`.
 
+**Estado atual do deploy:** a instância pública está com `VTS_DEMO=1`. Os IDs exibidos são sintéticos
+(`DEMO-*`, `9000*`) e o banner “MODO DEMO” aparece na interface. Para consultar registros reais, remova
+`VTS_DEMO` nas variáveis da Vercel e faça um novo deploy; o repositório continua pronto para as APIs
+públicas do NCBI e do ClinicalTrials.gov.
+
 1. Importe o repositório no painel da Vercel (framework: *Other*, runtime Python 3.12).
 2. O `vercel.json` usa `@vercel/python` com `api/index.py`; não há build de front-end.
 3. Defina as variáveis de ambiente (especialmente `VTS_JWT_SECRET` e `VTS_ADMIN_PASSWORD`).
@@ -154,7 +161,7 @@ O `render.yaml` já contém o serviço web. Basta criar o *Blueprint* no painel 
 | `POST` | `/api/admin/token` | Emite JWT com `{"password": "..."}` |
 | `GET` | `/api/admin/stats` | Estatísticas do cache (requer `Bearer`) |
 | `DELETE` | `/api/admin/cache` | Limpa o cache (requer `Bearer`) |
-| `GET` | `/api/docs`, `/api/openapi.json` | Documentação OpenAPI |
+| `GET` | `/api/docs`, `/api/redoc`, `/api/openapi.json` | Documentação OpenAPI |
 
 Exemplo:
 
@@ -214,12 +221,13 @@ docker compose config -q
 ## Privacidade e segurança
 
 - Sem contas, sem cookies e sem analytics.
-- A consulta digitada **nunca** é gravada em claro: a chave do cache é um SHA-256 dos parâmetros normalizados e o
-  payload cacheado usa rótulo canônico (`BRAF p.V600E`) e termos de busca canônicos sem a condição livre.
+- A consulta digitada **nunca** é gravada em claro: a chave persistida é um SHA-256 dos parâmetros normalizados e o
+  payload cacheado usa rótulo canônico (`BRAF p.V600E`) e termos de busca canônicos sem a condição livre. O cache
+  HTTP interno de cada processo usa a URL e os parâmetros apenas em memória e é descartado quando o processo encerra.
 - Consultas não são logadas; o `User-Agent` não contém dados do usuário.
 - CSP restritiva, `X-Frame-Options: DENY`, `nosniff`, `no-referrer` e `Cache-Control: no-store` na API.
-- Rate limit por IP em `/api/brief`, com poda periódica e limite de tamanho do mapa; endpoints administrativos
-  exigem JWT HS256 com `iss` e `exp`.
+- Rate limit por IP em `/api/brief`, `/api/compare` e `/api/admin/token`, com poda periódica e limite de tamanho
+  do mapa; endpoints administrativos exigem JWT HS256 com `iss` e `exp`.
 
 ---
 
@@ -274,4 +282,4 @@ VariantScope/
 
 ## Licença
 
-MIT — veja [LICENSE](LICENSE). use com responsabilidade; dados de saúde exigem conferência profissional.
+MIT — veja [LICENSE](LICENSE). Use com responsabilidade; dados de saúde exigem conferência profissional.
