@@ -56,6 +56,16 @@ def test_arquivos_estaticos():
         assert cliente.get("/favicon.svg").status_code == 200
 
 
+def test_metadados_e_head():
+    with TestClient(modulo.app) as cliente:
+        html = cliente.get("/").text
+        for trecho in ('rel="canonical"', 'hreflang="pt-BR"', "og:image", "application/ld+json"):
+            assert trecho in html
+        assert cliente.head("/").status_code == 200
+        imagem = cliente.get("/static/assets/og-image.png")
+        assert imagem.status_code == 200 and imagem.headers["content-type"] == "image/png"
+
+
 def test_documentacao_openapi():
     with TestClient(modulo.app) as cliente:
         esquema = cliente.get("/api/openapi.json").json()
@@ -83,3 +93,9 @@ def test_rate_limit_retorna_429(monkeypatch):
         resposta = cliente.get("/api/brief", params={"q": "BRAF V600E"}, headers=cabecalho)
         assert resposta.status_code == 429
         assert resposta.json()["error"] == "rate_limited"
+        comparacao = cliente.post(
+            "/api/compare",
+            json={"q1": "BRAF V600E", "q2": "KRAS G12C"},
+            headers=cabecalho,
+        )
+        assert comparacao.status_code == 429

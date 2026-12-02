@@ -48,6 +48,18 @@ jobs:
         run: |
           node -e "require('./frontend/app.js'); const s = globalThis.__VTS_TEST__.serializeCsv; const q = String.fromCharCode(34); const out = s([['abc;def', 'x']]); if (!out.startsWith('\ufeff') || out !== '\ufeff' + q + 'abc;def' + q + ';' + q + 'x' + q) process.exit(1)"
 
+      - name: Metadados e i18n do front-end
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("frontend/index.html").read_text(encoding="utf-8")
+          js = Path("frontend/app.js").read_text(encoding="utf-8")
+          for trecho in ('rel="canonical"', 'og:image', 'application/ld+json', 'data-i18n-aria', 'role="status"'):
+              assert trecho in html, trecho
+          for trecho in ("meta_title", "erroAmigavel", "aria_theme", "ready:"):
+              assert trecho in js, trecho
+          PY
+
       - name: Validar configurações
         run: |
           python -c "import json, pathlib; json.loads(pathlib.Path('vercel.json').read_text())"
