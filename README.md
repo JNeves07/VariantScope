@@ -206,7 +206,7 @@ node -e "require('./frontend/app.js'); globalThis.__VTS_TEST__.serializeCsv([['a
 docker compose config -q
 ```
 
-- **55 testes offline**, sem rede e sem credenciais reais.
+- **56 testes offline**, sem rede e sem credenciais reais.
 - Cobertura: normalização de entradas (limite de 60 caracteres), parsers, ranking com caracteres especiais,
   cache (SQLite e memória, inclusive varredura do `-wal` para garantir que o termo digitado não foi gravado),
   ClinVar esummary (sucesso e falha parcial), comparação de briefs, limite de requisições com `429`,
@@ -270,7 +270,7 @@ VariantScope/
 │   ├── demo_data.py          # transporte offline
 │   └── routers/              # health, brief/comparar, admin
 ├── frontend/                 # index.html, style.css, app.js, assets
-├── tests/                    # 55 testes
+├── tests/                    # 56 testes
 ├── .github/workflows/ci.yml
 ├── docker-compose.yml
 ├── Dockerfile
