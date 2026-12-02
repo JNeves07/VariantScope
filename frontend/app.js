@@ -36,7 +36,13 @@ const I18N = {
     w_source_down: a => `${a.source} did not respond, so that section is incomplete. Try again shortly.`,
     w_results_capped: () => "Very many trials matched; the 300 most relevant were analysed. Narrow by condition or country.",
     demo: "DEMO MODE — synthetic data for testing. Nothing here is real.", err: "Something went wrong. Please retry.", ok: "OK", down: "Unavailable",
-    open_in: "Open", of: "of"
+    open_in: "Open", of: "of",
+    meta_title: "VariantScope — from variant to trial brief", meta_description: "Search ClinVar, PubMed and ClinicalTrials.gov evidence with traceable sources for every finding.",
+    ready: "Brief ready.", aria_aud: "Audience", aria_lang: "Language", aria_theme: "Toggle colour theme",
+    err_input: "Check the variant you typed. Use an rsID or a gene plus protein change, such as BRAF V600E.",
+    err_notfound: "No record was found for that variant in the available sources.",
+    err_source: "A public source did not respond. Try again shortly.",
+    err_rate: "Too many requests. Wait a moment and try again."
   },
   pt: {
     patient: "Paciente", clinician: "Profissional", eyebrow: "Para pacientes, famílias e profissionais de saúde", h1: "Da mutação ao relatório de estudos.",
@@ -73,7 +79,13 @@ const I18N = {
     w_source_down: a => `${a.source} não respondeu; esta seção está incompleta. Tente de novo em instantes.`,
     w_results_capped: () => "Muitos ensaios encontrados; os 300 mais relevantes foram analisados. Restrinja por condição ou país.",
     demo: "MODO DEMO — dados sintéticos para teste. Nada aqui é real.", err: "Algo deu errado. Tente novamente.", ok: "OK", down: "Indisponível",
-    open_in: "Abrir", of: "de"
+    open_in: "Abrir", of: "de",
+    meta_title: "VariantScope — da variante ao brief de ensaios", meta_description: "Pesquise evidências em ClinVar, PubMed e ClinicalTrials.gov com fontes rastreáveis para cada informação.",
+    ready: "Relatório pronto.", aria_aud: "Público", aria_lang: "Idioma", aria_theme: "Alternar tema de cores",
+    err_input: "Confira a variante digitada. Use um rsID ou gene com alteração proteica, por exemplo BRAF V600E.",
+    err_notfound: "Não encontramos registro dessa variante nas fontes disponíveis.",
+    err_source: "Uma fonte pública não respondeu. Tente novamente em instantes.",
+    err_rate: "Muitas consultas em sequência. Aguarde um momento e tente de novo."
   },
 };
 const DISCLAIMER_FALLBACK = {
@@ -83,9 +95,17 @@ const DISCLAIMER_FALLBACK = {
 const PHASES = [["EARLY_PHASE1", "Early Ph.1"], ["PHASE1", "Phase 1"], ["PHASE2", "Phase 2"], ["PHASE3", "Phase 3"], ["PHASE4", "Phase 4"], ["NA", "N/A"]];
 const GROUPS = ["open", "active", "closed"];
 
-const state = { lang: "en", aud: "patient", data: null, comparacao: null, tab: "recruiting", tiers: new Set(["variant", "codon"]), phase: null, shown: 8, tableView: false, pubTier: 0 };
+const state = { lang: "pt", aud: "patient", data: null, comparacao: null, tab: "recruiting", tiers: new Set(["variant", "codon"]), phase: null, shown: 8, tableView: false, pubTier: 0 };
 const $ = (s, r = document) => r.querySelector(s);
 const t = (k, a) => { const v = I18N[state.lang][k] ?? I18N.en[k] ?? k; return typeof v === "function" ? v(a || {}) : v; };
+function erroAmigavel(e) {
+  const m = String(e?.message || "");
+  if (/rate_limited|too many|muitas requisi/i.test(m)) return t("err_rate");
+  if (/was not found|not found|não encontrad/i.test(m)) return t("err_notfound");
+  if (/did not respond|não respondeu|upstream|502/i.test(m)) return t("err_source");
+  if (/invalid|inválid|use an rsid|use um rsid|up to 60|até 60/i.test(m)) return t("err_input");
+  return t("err");
+}
 
 /* ---------- serializador CSV (puro, testável sem DOM) ---------- */
 function serializeCsv(rows) {
@@ -126,15 +146,27 @@ function preservarFoco(host,acao) {
   }
 }
 
+function temaAtual() {
+  return document.documentElement.dataset.theme || (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function atualizarThemeColor() {
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.content = temaAtual() === "dark" ? "#0e1419" : "#1f6f78";
+}
 function applyI18n() {
   document.documentElement.lang = state.lang === "pt" ? "pt-BR" : "en";
+  document.title = t("meta_title");
+  const desc = $('meta[name="description"]'); if (desc) desc.content = t("meta_description");
   document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (k === "disc") return; el.textContent = t(k); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  document.querySelectorAll("[data-i18n-title]").forEach(el => el.setAttribute("title", t(el.dataset.i18nTitle)));
   $("#disc").textContent = state.data?.disclaimer?.[state.lang] || DISCLAIMER_FALLBACK[state.lang];
   const sel = $("#country"), cur = sel.value; sel.replaceChildren(...COUNTRIES.map(c => h("option", { value: c }, c || t("any")))); sel.value = cur;
   const d = $("#demo"); d.hidden = !state.data?.demo && !window.__demo; d.textContent = t("demo");
   document.querySelectorAll("#lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.lang));
   document.querySelectorAll("#aud button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.aud));
   document.body.dataset.aud = state.aud;
+  atualizarThemeColor();
 }
 
 /* ---------- exportação do brief atual ---------- */
@@ -433,7 +465,7 @@ async function comparar(evento) {
     renderComparacao(resposta);
   } catch (e) {
     $("#status").textContent = "";
-    $("#erro").textContent = e.message || t("err");
+    $("#erro").textContent = erroAmigavel(e);
   } finally {
     botao.disabled = false;
   }
@@ -449,8 +481,8 @@ async function run(q, cond, country, push = true) {
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : body.message || t("err"));
     if (push) history.replaceState(null, "", "?" + u);
-    st.textContent = ""; render(body);
-  } catch (e) { st.textContent = ""; er.textContent = e.message || t("err"); $("#out").hidden = true; }
+    render(body); st.textContent = t("ready");
+  } catch (e) { st.textContent = ""; er.textContent = erroAmigavel(e); $("#out").hidden = true; }
   finally { btn.disabled = false; }
 }
 
@@ -470,6 +502,7 @@ if (typeof document !== "undefined") {
       const proximo = atual === "dark" ? "light" : "dark";
       raiz.dataset.theme = proximo;
       try { localStorage.setItem("vts_theme", proximo); } catch { }
+      atualizarThemeColor();
     });
     document.addEventListener("keydown", e => {
       const tag = document.activeElement?.tagName || "";

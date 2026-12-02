@@ -90,7 +90,7 @@ def criar_app() -> FastAPI:
 
     @aplicacao.middleware("http")
     async def seguranca_e_limites(request: Request, call_next):
-        if request.url.path.startswith("/api/brief"):
+        if request.url.path.startswith(("/api/brief", "/api/compare", "/api/admin/token")):
             ip = (
                 request.headers.get("x-forwarded-for")
                 or (request.client.host if request.client else "?")
@@ -118,9 +118,8 @@ def criar_app() -> FastAPI:
             "no-store" if request.url.path.startswith("/api/") else "public, max-age=300"
         )
         resposta.headers["Content-Security-Policy"] = (
-            "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; "
-            "connect-src 'self'"
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; script-src 'self'; connect-src 'self'"
         )
         return resposta
 
@@ -128,7 +127,7 @@ def criar_app() -> FastAPI:
     aplicacao.include_router(brief.router)
     aplicacao.include_router(admin.router)
 
-    @aplicacao.get("/", include_in_schema=False)
+    @aplicacao.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     async def indice():
         return FileResponse(STATIC / "index.html")
 

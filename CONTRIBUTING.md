@@ -27,7 +27,8 @@ make test
 
 - Backend em `app/`, com rotas finas em `app/routers/` e regras de negócio nos módulos de domínio.
 - Front-end estático em `frontend/` (HTML/CSS/JS sem framework).
-- Mensagens de erro voltadas ao usuário devem ser claras e em inglês na API; a interface faz a tradução.
+- Mensagens de erro da API devem ser claras e estáveis; a interface mapeia os casos conhecidos para textos em PT/EN.
+  Não invente métricas, cargos, resultados clínicos nem números de registro.
 - Aviso legal é obrigatório em qualquer resposta de brief.
 
 ## Reportando problemas
