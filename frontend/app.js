@@ -23,6 +23,26 @@ const I18N = {
     why: "Why it matched", agents: "Agents under investigation", agents_note: "Drugs listed in matched trials. Being studied does not mean effective or approved.",
     pubs: "Literature", evid: "Evidence level", retracted: "RETRACTED", preprint: "Preprint", pubs_total: "papers found; top results shown",
     t1: "Reviews / guidelines", t2: "Randomised", t3: "Clinical studies", t4: "Cases / narrative", t5: "Other",
+    plain_title: "In plain language", plain_note: "Automatic summary of public databases. It is not a diagnosis or a treatment recommendation.",
+    plain_variant: a => `${a.v}: ClinVar classifies this change as ${a.sig}.`,
+    plain_no_clinvar: a => `No ClinVar record was found for ${a.v}. That does not mean the change is harmless.`,
+    plain_trials: a => `Recruiting now: ${a.rec}. Not yet recruiting: ${a.soon}. Total studies linked to this variant: ${a.total}.`,
+    plain_no_trials: "No trial was found for this variant in the sources consulted.",
+    sig_pathogenic: "pathogenic, meaning it is linked to a higher risk of disease",
+    sig_likely_pathogenic: "likely pathogenic", sig_pathogenic_likely: "pathogenic or likely pathogenic",
+    sig_uncertain: "of uncertain significance, meaning experts have not reached a consensus",
+    sig_conflicting: "with conflicting interpretations between laboratories",
+    sig_benign: "benign, with no known link to disease", sig_likely_benign: "likely benign",
+    sig_risk: "a risk factor for a condition", sig_drug: "related to response to a medication",
+    sig_protective: "protective", sig_association: "associated with a condition, without a proven cause",
+    sig_other: "of a clinical significance not yet classified",
+    legend_title: "How to read this report", legend_intro: "Match levels say how closely a trial refers to this variant. Evidence levels describe the study design.",
+    legend_all_d: "Shows every evidence level.",
+    t1_d: "Systematic reviews, guidelines and meta-analyses: they bring several studies together.",
+    t2_d: "Randomised trials: they compare groups in a controlled way.",
+    t3_d: "Observational clinical studies: they follow patients without random assignment.",
+    t4_d: "Case reports and narrative reviews: they describe isolated situations.",
+    t5_d: "Other types: opinion, letters or content without a clear clinical design.",
     sources: "Sources & freshness", queries: "Exact search strings", print: "Print / save PDF", copylink: "Copy link", copied: "Copied",
     export_csv: "CSV", export_json: "JSON", export_csv_aria: "Download the current brief as CSV", export_json_aria: "Download the current brief as JSON",
     cmp_title: "Compare two variants", cmp_q1: "Variant A", cmp_q2: "Variant B", cmp_go: "Compare",
@@ -66,6 +86,26 @@ const I18N = {
     why: "Por que apareceu", agents: "Agentes em investigação", agents_note: "Medicamentos citados nos ensaios encontrados. Estar em estudo não significa eficaz nem aprovado.",
     pubs: "Literatura", evid: "Nível de evidência", retracted: "RETRATADO", preprint: "Preprint", pubs_total: "artigos encontrados; mostrando os principais",
     t1: "Revisões / diretrizes", t2: "Randomizados", t3: "Estudos clínicos", t4: "Casos / narrativas", t5: "Outros",
+    plain_title: "Em palavras simples", plain_note: "Resumo automático das bases públicas. Não é diagnóstico nem recomendação de tratamento.",
+    plain_variant: a => `${a.v}: o ClinVar classifica esta alteração como ${a.sig}.`,
+    plain_no_clinvar: a => `Não há registro de ${a.v} no ClinVar. Isso não significa que a alteração seja inofensiva.`,
+    plain_trials: a => `Ensaios recrutando agora: ${a.rec}. Ainda não recrutando: ${a.soon}. Total de estudos ligados a esta variante: ${a.total}.`,
+    plain_no_trials: "Nenhum ensaio foi encontrado para esta variante nas fontes consultadas.",
+    sig_pathogenic: "patogênica, ou seja, associada a maior risco de doença",
+    sig_likely_pathogenic: "provavelmente patogênica", sig_pathogenic_likely: "patogênica ou provavelmente patogênica",
+    sig_uncertain: "de significado incerto, ou seja, ainda sem consenso entre os especialistas",
+    sig_conflicting: "com interpretações conflitantes entre os laboratórios",
+    sig_benign: "benigna, sem associação conhecida com doença", sig_likely_benign: "provavelmente benigna",
+    sig_risk: "fator de risco para uma condição", sig_drug: "relacionada à resposta a um medicamento",
+    sig_protective: "protetora", sig_association: "associada a uma condição, sem relação de causa comprovada",
+    sig_other: "de significado clínico ainda não classificado",
+    legend_title: "Como ler este relatório", legend_intro: "O nível de correspondência indica o quanto um ensaio se refere a esta variante. O nível de evidência descreve o desenho do estudo.",
+    legend_all_d: "Mostra todos os níveis de evidência.",
+    t1_d: "Revisões sistemáticas, diretrizes e meta-análises: reúnem vários estudos.",
+    t2_d: "Ensaios randomizados: comparam grupos de forma controlada.",
+    t3_d: "Estudos clínicos observacionais: acompanham pacientes sem sorteio.",
+    t4_d: "Relatos de caso e revisões narrativas: descrevem situações isoladas.",
+    t5_d: "Outros tipos: opinião, cartas ou conteúdo sem desenho clínico claro.",
     sources: "Fontes e atualização", queries: "Termos de busca exatos", print: "Imprimir / salvar PDF", copylink: "Copiar link", copied: "Copiado",
     export_csv: "CSV", export_json: "JSON", export_csv_aria: "Baixar o relatório atual em CSV", export_json_aria: "Baixar o relatório atual em JSON",
     cmp_title: "Comparar duas variantes", cmp_q1: "Variante A", cmp_q2: "Variante B", cmp_go: "Comparar",
@@ -107,6 +147,39 @@ function erroAmigavel(e) {
   return t("err");
 }
 
+/* ---------- resumo em linguagem simples (puro, testável sem DOM) ---------- */
+function chaveSignificado(sig) {
+  const s = String(sig || "").toLowerCase();
+  if (/conflict/.test(s)) return "sig_conflicting";
+  if (/pathogenic\s*\/\s*likely|likely pathogenic\s*\/\s*pathogenic/.test(s)) return "sig_pathogenic_likely";
+  if (/likely pathogenic/.test(s)) return "sig_likely_pathogenic";
+  if (/pathogenic/.test(s)) return "sig_pathogenic";
+  if (/uncertain/.test(s)) return "sig_uncertain";
+  if (/likely benign/.test(s)) return "sig_likely_benign";
+  if (/benign/.test(s)) return "sig_benign";
+  if (/risk factor/.test(s)) return "sig_risk";
+  if (/drug response/.test(s)) return "sig_drug";
+  if (/protective/.test(s)) return "sig_protective";
+  if (/association/.test(s)) return "sig_association";
+  return "sig_other";
+}
+
+function resumoSimples(d, lang = "pt") {
+  const tr = (k, a) => { const v = I18N[lang]?.[k] ?? I18N.en[k] ?? k; return typeof v === "function" ? v(a || {}) : v; };
+  const v = d?.variant || {};
+  const nome = [v.gene, v.change?.short].filter(Boolean).join(" ") || v.rsid || "";
+  const sigs = (v.clinvar?.significance || []).filter(Boolean);
+  const linhas = [sigs.length
+    ? tr("plain_variant", { v: nome, sig: tr(chaveSignificado(sigs[0])) })
+    : tr("plain_no_clinvar", { v: nome })];
+  const trials = (d?.trials?.items || []).filter(x => x.tier === "variant" || x.tier === "codon");
+  const contar = g => trials.filter(x => statusGroup(x.status) === g).length;
+  linhas.push(trials.length
+    ? tr("plain_trials", { rec: contar("recruiting"), soon: contar("soon"), total: trials.length })
+    : tr("plain_no_trials"));
+  return linhas;
+}
+
 /* ---------- serializador CSV (puro, testável sem DOM) ---------- */
 function serializeCsv(rows) {
   const celula = valor => {
@@ -115,7 +188,7 @@ function serializeCsv(rows) {
   };
   return "\ufeff" + rows.map(linha => linha.map(celula).join(";")).join("\r\n");
 }
-globalThis.__VTS_TEST__ = { serializeCsv };
+globalThis.__VTS_TEST__ = { serializeCsv, resumoSimples, chaveSignificado };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -250,6 +323,24 @@ function glance(d) {
   return h("section", { class: "card" }, h("h2", {}, t("at_glance")), h("div", { class: "stats" }, kids));
 }
 
+function summaryCard(d) {
+  return h("section", { class: "card plain pat-only" },
+    h("h2", {}, t("plain_title")),
+    h("ul", { class: "plain-list" }, resumoSimples(d, state.lang).map(x => h("li", {}, x))),
+    h("p", { class: "muted plain-note" }, t("plain_note")));
+}
+
+function legendCard() {
+  return h("section", { class: "card" },
+    h("details", { class: "legend-info" },
+      h("summary", {}, t("legend_title")),
+      h("p", { class: "muted" }, t("legend_intro")),
+      h("h3", {}, t("match")),
+      h("ul", {}, ["variant", "codon", "gene", "condition"].map(k => h("li", {}, h("b", {}, t("m_" + k)), ": ", t("m_" + k + "_d")))),
+      h("h3", {}, t("evid")),
+      h("ul", {}, [1, 2, 3, 4, 5].map(k => h("li", {}, h("b", {}, t("t" + k)), ": ", t("t" + k + "_d"))))));
+}
+
 function chip(label, pressed, onclick, title, foco) {
   return h("button", { class: "chip", "aria-pressed": String(pressed), title, onclick, "data-focus-key": foco }, label);
 }
@@ -363,8 +454,8 @@ function pubsCard(d) {
   const p = d.publications, host = h("section", { class: "card" });
   const items = p.items.filter(x => !state.pubTier || x.tier === state.pubTier);
   host.append(h("h2", {}, t("pubs")), h("p", { class: "muted", style: "margin-top:-4px" }, `${p.total.toLocaleString()} ${t("pubs_total")}`),
-    h("div", { class: "filters" }, h("span", { class: "lbl" }, t("evid")), chip(t("all"), !state.pubTier, () => { state.pubTier = 0; renderPubs(); }, null, "pub:0"),
-      [1, 2, 3, 4, 5].map(k => chip(t("t" + k), state.pubTier === k, () => { state.pubTier = k; renderPubs(); }, null, "pub:" + k))));
+    h("div", { class: "filters" }, h("span", { class: "lbl" }, t("evid")), chip(t("all"), !state.pubTier, () => { state.pubTier = 0; renderPubs(); }, t("legend_all_d"), "pub:0"),
+      [1, 2, 3, 4, 5].map(k => chip(t("t" + k), state.pubTier === k, () => { state.pubTier = k; renderPubs(); }, t("t" + k + "_d"), "pub:" + k))));
   items.sort((a, b) => a.retracted - b.retracted || a.tier - b.tier).slice(0, 20).forEach(x => host.append(h("div", { class: "pub" },
     ext(`https://pubmed.ncbi.nlm.nih.gov/${x.pmid}/`, x.title),
     h("div", { class: "meta muted", style: "font-size:14px" }, [x.authors.join(", "), x.journal, x.year].filter(Boolean).join(" · "), " ",
@@ -402,10 +493,12 @@ function render(d, preservar = false) {
       h("button", { class: "link export", "data-focus-key": "export:json", "aria-label": t("export_json_aria"), onclick: exportarJson }, t("export_json"))),
     variantCard(d),
     d.warnings.map(w => h("div", { class: "alert" + (w.code === "germline_vs_somatic" ? " info" : "") }, t("w_" + w.code, w.args))),
+    summaryCard(d),
     glance(d),
     h("section", { class: "card" }, h("h2", {}, t("trials")), h("div", { id: "trials" })),
     agentsCard(d),
     pubs,
+    legendCard(),
     h("section", { class: "card pat-only" }, h("h2", {}, t("qd_title")), h("ul", {}, t("qd").map(q => h("li", {}, q)))),
     sourcesCard(d)));
     renderTrials();

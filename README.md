@@ -38,6 +38,9 @@ a presença de uma variante em um ensaio **não** implica elegibilidade nem efic
   exportação **CSV e JSON** do brief atual, tema claro/escuro persistente, atalho `/` para focar a busca,
   link de pulo para o conteúdo, foco preservado após re-renderizações, gráfico com barras focáveis e
   respeito a `prefers-reduced-motion`.
+- **Leitura em linguagem simples**: no perfil paciente, um resumo automático traduz a classificação do ClinVar
+  e conta os ensaios por situação, sempre com o aviso de que não é diagnóstico. A legenda "Como ler este
+  relatório" explica os níveis de correspondência e de evidência sem exigir formação na área.
 
 ---
 
@@ -206,11 +209,13 @@ node -e "require('./frontend/app.js'); globalThis.__VTS_TEST__.serializeCsv([['a
 docker compose config -q
 ```
 
-- **56 testes offline**, sem rede e sem credenciais reais.
+- **62 testes offline**, sem rede e sem credenciais reais.
 - Cobertura: normalização de entradas (limite de 60 caracteres), parsers, ranking com caracteres especiais,
   cache (SQLite e memória, inclusive varredura do `-wal` para garantir que o termo digitado não foi gravado),
   ClinVar esummary (sucesso e falha parcial), comparação de briefs, limite de requisições com `429`,
   JWT, healthcheck, cache hit, erros HTTP, CSP e arquivos estáticos.
+- O resumo em linguagem simples é uma função pura executada pelo Node nos testes: cobre classificação
+  patogênica, ausência de registro no ClinVar, nenhum ensaio e as duas línguas.
 - O serializador CSV puro também é verificado no CI com `node -e`, sem dependências npm.
 - CI no GitHub Actions roda Ruff, pytest, checagem do JS e do serializador CSV, validação de JSON/YAML,
   `docker compose config` e build da imagem em cada push/PR.
@@ -270,7 +275,7 @@ VariantScope/
 │   ├── demo_data.py          # transporte offline
 │   └── routers/              # health, brief/comparar, admin
 ├── frontend/                 # index.html, style.css, app.js, assets
-├── tests/                    # 56 testes
+├── tests/                    # 62 testes
 ├── .github/workflows/ci.yml
 ├── docker-compose.yml
 ├── Dockerfile
