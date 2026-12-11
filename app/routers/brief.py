@@ -5,12 +5,14 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from .. import db
 from ..brief import NotFound, UpstreamDown, build_brief
 from ..compare import comparar_briefs
 from ..config import settings
 from ..http import Http
 from ..normalize import InputError
 from ..schemas import CompareRequest
+from ..security import exigir_usuario
 
 router = APIRouter(tags=["brief"])
 
@@ -37,7 +39,24 @@ async def brief(
     q: str = Query(..., min_length=1, max_length=60, description="rsID ou gene + alteração proteica"),
     condition: str | None = Query(None, max_length=80, description="Condição (filtro opcional)"),
     country: str | None = Query(None, max_length=60, description="País do centro de pesquisa"),
+    usuario: dict = Depends(exigir_usuario),
 ) -> dict:
+    """Gera um brief com controle de quota gratuita por usuário."""
+    usuario_id = int(usuario.get("sub", "0"))
+    plano = usuario.get("plano", "gratuito")
+
+    # Controle de quota gratuita: conta briefs salvos em pastas como proxy de uso
+    if plano == "gratuito":
+        ja_fez = db.q(
+            "SELECT COUNT(*) AS n FROM pasta_brief pb JOIN pastas p ON pb.pasta_id = p.id WHERE p.usuario_id = %s",
+            (usuario_id,),
+            one=True,
+        ) or {"n": 0}
+        if int(ja_fez["n"]) >= settings.plano_gratuito_limite_briefs:
+            raise HTTPException(
+                status_code=403,
+                detail="Limite de briefs gratuitos atingido. Assine um plano.",
+            )
     try:
         return await build_brief(
             _http_da_app(request),

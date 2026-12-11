@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from .cache import criar_cache
 from .config import settings
 from .http import Http
-from .routers import admin, brief, health
+from .routers import admin, alertas, auth, brief, health, paywall, pastas
 
 STATIC = Path(__file__).resolve().parent.parent / "frontend"
 _hits: dict[str, deque] = defaultdict(deque)
@@ -126,6 +126,10 @@ def criar_app() -> FastAPI:
     aplicacao.include_router(health.router)
     aplicacao.include_router(brief.router)
     aplicacao.include_router(admin.router)
+    aplicacao.include_router(auth.router)
+    aplicacao.include_router(paywall.router)
+    aplicacao.include_router(pastas.router)
+    aplicacao.include_router(alertas.router)
 
     @aplicacao.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     async def indice():

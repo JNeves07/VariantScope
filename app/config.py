@@ -40,6 +40,10 @@ class Settings:
     ncbi_api_key: str | None
     ncbi_email: str | None
     cors_origins: tuple[str, ...]
+    stripe_secret_key: str
+    stripe_webhook_secret: str
+    plano_gratuito_limite_briefs: int
+    plano_gratuito_limite_alertas: int
     versao: str = VERSAO
 
     @property
@@ -71,6 +75,10 @@ class Settings:
             ncbi_api_key=os.getenv("NCBI_API_KEY") or None,
             ncbi_email=os.getenv("NCBI_EMAIL") or None,
             cors_origins=origens,
+            stripe_secret_key=os.getenv("STRIPE_SECRET_KEY", ""),
+            stripe_webhook_secret=os.getenv("STRIPE_WEBHOOK_SECRET", ""),
+            plano_gratuito_limite_briefs=_inteiro("VTS_FREE_BRIEFS", 10),
+            plano_gratuito_limite_alertas=_inteiro("VTS_FREE_ALERTAS", 3),
         )
 
 

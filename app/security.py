@@ -1,10 +1,11 @@
-"""Autenticação JWT para os endpoints administrativos."""
+"""Autenticação JWT para os endpoints administrativos e de usuários."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from passlib.context import CryptContext
 
 from .config import Settings
 from .config import settings as settings_global
@@ -15,6 +16,16 @@ except ImportError as exc:  # pragma: no cover - dependência obrigatória
     raise RuntimeError("PyJWT não instalado. Execute pip install -r requirements.txt") from exc
 
 portador = HTTPBearer(auto_error=False, description="Token Bearer obtido em POST /api/admin/token")
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def hash_senha(senha: str) -> str:
+    return pwd_context.hash(senha)
+
+
+def verificar_senha(senha_plana: str, hash_armazenado: str) -> bool:
+    return pwd_context.verify(senha_plana, hash_armazenado)
 
 
 def criar_token(sub: str = "admin", minutos: int = 60, config: Settings | None = None) -> str:
@@ -56,3 +67,16 @@ def exigir_admin(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return validar_token(credenciais.credentials, config)
+
+
+def exigir_usuario(
+    credenciais: HTTPAuthorizationCredentials | None = Depends(portador),
+) -> dict:
+    """Dependência que exige um Bearer token válido de usuário."""
+    if not credenciais:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Informe o token Bearer.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return validar_token(credenciais.credentials)
