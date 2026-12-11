@@ -224,7 +224,7 @@ function temaAtual() {
 }
 function atualizarThemeColor() {
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = temaAtual() === "dark" ? "#0e1419" : "#1f6f78";
+  if (meta) meta.content = temaAtual() === "dark" ? "#0D1610" : "#557A1C";
 }
 function applyI18n() {
   document.documentElement.lang = state.lang === "pt" ? "pt-BR" : "en";

@@ -1,10 +1,10 @@
-:root{--bg:#f7f8f8;--surface:#fff;--ink:#0f1f2e;--ink2:#46576a;--muted:#6b7a8a;--line:#dfe5ea;--brand:#1f6f78;--brand-ink:#fff;--soft:#e6f4f4;
---ok:#0b7a43;--warn:#8a5a00;--bad:#b3261e;--warn-bg:#fff6e0;--bad-bg:#fdecea;--ok-bg:#e8f5ee;
---s-open:#1baf7a;--s-active:#2a78d6;--s-other:#9aa5b1;color-scheme:light}
-:root[data-theme=dark]{--bg:#0e1419;--surface:#151d24;--ink:#eef2f5;--ink2:#b8c4cf;--muted:#aab7c3;--line:#2a3640;--brand:#4fb3bd;--brand-ink:#05222a;--soft:#12292d;
---ok:#5fd09a;--warn:#f0b955;--bad:#ff8a80;--warn-bg:#2b2410;--bad-bg:#2e1715;--ok-bg:#10281c;--s-open:#199e70;--s-active:#3987e5;--s-other:#6f7c89;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1419;--surface:#151d24;--ink:#eef2f5;--ink2:#b8c4cf;--muted:#aab7c3;--line:#2a3640;--brand:#4fb3bd;--brand-ink:#05222a;--soft:#12292d;
---ok:#5fd09a;--warn:#f0b955;--bad:#ff8a80;--warn-bg:#2b2410;--bad-bg:#2e1715;--ok-bg:#10281c;--s-open:#199e70;--s-active:#3987e5;--s-other:#6f7c89;color-scheme:dark}}
+:root{--bg:#F4F9EA;--surface:#FFFFFF;--ink:#14210B;--ink2:#3D5226;--muted:#5A6D43;--line:#D3E2B4;--brand:#557A1C;--brand-ink:#F7FFE8;--soft:#EDF6D8;
+--ok:#2F7A3E;--warn:#8A6200;--bad:#B83A2E;--warn-bg:#FFF8DF;--bad-bg:#FDEAE8;--ok-bg:#EAF6EC;
+--s-open:#6FA82A;--s-active:#4D7FB8;--s-other:#8A9A7A;color-scheme:light}
+:root[data-theme=dark]{--bg:#0D1610;--surface:#151F14;--ink:#F1FFD5;--ink2:#D2E3A8;--muted:#A9BE84;--line:#2D3D24;--brand:#B7E05A;--brand-ink:#14210B;--soft:#1A2816;
+--ok:#8FD9A0;--warn:#F2C96A;--bad:#FF9A8F;--warn-bg:#2A2410;--bad-bg:#301715;--ok-bg:#112618;--s-open:#9ED44A;--s-active:#6FA8E8;--s-other:#6E8260;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0D1610;--surface:#151F14;--ink:#F1FFD5;--ink2:#D2E3A8;--muted:#A9BE84;--line:#2D3D24;--brand:#B7E05A;--brand-ink:#14210B;--soft:#1A2816;
+--ok:#8FD9A0;--warn:#F2C96A;--bad:#FF9A8F;--warn-bg:#2A2410;--bad-bg:#301715;--ok-bg:#112618;--s-open:#9ED44A;--s-active:#6FA8E8;--s-other:#6E8260;color-scheme:dark}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .skip{position:absolute;left:-9999px;top:8px;background:var(--surface);color:var(--ink);border:1px solid var(--brand);border-radius:8px;padding:8px 12px;z-index:20}
