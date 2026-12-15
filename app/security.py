@@ -1,11 +1,13 @@
 """Autenticação JWT para os endpoints administrativos e de usuários."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import os
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from passlib.context import CryptContext
 
 from .config import Settings
 from .config import settings as settings_global
@@ -17,15 +19,35 @@ except ImportError as exc:  # pragma: no cover - dependência obrigatória
 
 portador = HTTPBearer(auto_error=False, description="Token Bearer obtido em POST /api/admin/token")
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Hash de senha com PBKDF2 nativo (sem dependência externa).
+_SALT_BYTES = 16
+_ITERACOES = 210_000
 
 
 def hash_senha(senha: str) -> str:
-    return pwd_context.hash(senha)
+    """Gera um hash salgado de senha no formato ``pbkdf2_sha256$...``."""
+    if not isinstance(senha, str):
+        raise ValueError("Senha inválida.")
+    salt = os.urandom(_SALT_BYTES)
+    digest = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), salt, _ITERACOES)
+    return f"pbkdf2_sha256${_ITERACOES}${salt.hex()}${digest.hex()}"
 
 
 def verificar_senha(senha_plana: str, hash_armazenado: str) -> bool:
-    return pwd_context.verify(senha_plana, hash_armazenado)
+    """Confere uma senha contra o hash salgado, em tempo constante."""
+    if not isinstance(senha_plana, str) or not isinstance(hash_armazenado, str):
+        return False
+    try:
+        algoritmo, iteracoes_texto, salt_hex, digest_hex = hash_armazenado.split("$", 3)
+        if algoritmo != "pbkdf2_sha256":
+            return False
+        iteracoes = int(iteracoes_texto)
+        salt = bytes.fromhex(salt_hex)
+        esperado = bytes.fromhex(digest_hex)
+    except (ValueError, TypeError):
+        return False
+    calculado = hashlib.pbkdf2_hmac("sha256", senha_plana.encode("utf-8"), salt, iteracoes)
+    return hmac.compare_digest(calculado, esperado)
 
 
 def criar_token(sub: str = "admin", minutos: int = 60, config: Settings | None = None) -> str:
