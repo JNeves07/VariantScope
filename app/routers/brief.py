@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import Depends, APIRouter, HTTPException, Query, Request
 
 from .. import db
 from ..brief import NotFound, UpstreamDown, build_brief
@@ -12,7 +12,7 @@ from ..config import settings
 from ..http import Http
 from ..normalize import InputError
 from ..schemas import CompareRequest
-from ..security import exigir_usuario
+from ..security import usuario_opcional
 
 router = APIRouter(tags=["brief"])
 
@@ -39,14 +39,11 @@ async def brief(
     q: str = Query(..., min_length=1, max_length=60, description="rsID ou gene + alteração proteica"),
     condition: str | None = Query(None, max_length=80, description="Condição (filtro opcional)"),
     country: str | None = Query(None, max_length=60, description="País do centro de pesquisa"),
-    usuario: dict = Depends(exigir_usuario),
+    usuario: dict | None = Depends(usuario_opcional),
 ) -> dict:
-    """Gera um brief com controle de quota gratuita por usuário."""
-    usuario_id = int(usuario.get("sub", "0"))
-    plano = usuario.get("plano", "gratuito")
-
-    # Controle de quota gratuita: conta briefs salvos em pastas como proxy de uso
-    if plano == "gratuito":
+    """Gera um brief. Público por padrão (demo); com token, aplica a quota."""
+    if usuario and usuario.get("plano", "gratuito") == "gratuito":
+        usuario_id = int(usuario.get("sub", "0"))
         ja_fez = db.q(
             "SELECT COUNT(*) AS n FROM pasta_brief pb JOIN pastas p ON pb.pasta_id = p.id WHERE p.usuario_id = %s",
             (usuario_id,),

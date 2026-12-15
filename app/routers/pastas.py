@@ -1,7 +1,7 @@
 """Pastas pessoais, salvamento de briefs e compartilhamento público."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import Depends, APIRouter, HTTPException
 
 from .. import db
 from ..schemas import Nome

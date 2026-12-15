@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import stripe
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import Depends, APIRouter, HTTPException, Request
 
 from .. import db
 from ..config import settings
@@ -36,7 +36,7 @@ def checkout(body: CheckoutIn, usuario: dict = Depends(exigir_usuario)):
             "price_data": {
                 "currency": "brl",
                 "product_data": {"name": f"VariantScope - {body.plano}"},
-                "unit_amount": preços[body.plano],
+                "unit_amount": precos[body.plano],
                 "recurring": {"interval": "month"},
             },
             "quantity": 1,

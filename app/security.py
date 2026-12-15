@@ -80,3 +80,13 @@ def exigir_usuario(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return validar_token(credenciais.credentials)
+
+
+def usuario_opcional(
+    credenciais: HTTPAuthorizationCredentials | None = Depends(portador),
+) -> dict | None:
+    """Autenticação opcional: mantém o brief público (demo) e aplica a quota
+    somente quando um token válido é enviado pelo cliente."""
+    if not credenciais:
+        return None
+    return validar_token(credenciais.credentials)

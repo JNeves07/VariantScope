@@ -1,7 +1,7 @@
 """Alertas de nova evidência para variantes salvos."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import Depends, APIRouter, HTTPException, Query
 
 from .. import db
 from ..security import exigir_usuario

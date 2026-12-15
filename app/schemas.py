@@ -63,6 +63,13 @@ class MeOut(BaseModel):
 
 # --- Pagamento (Stripe) ---
 
+class Nome(BaseModel):
+    """Nome de pasta, com pai opcional."""
+
+    nome: str = Field(min_length=1, max_length=200)
+    pai_id: int | None = Field(default=None, ge=1)
+
+
 class CheckoutIn(BaseModel):
     """Solicitação de checkout no Stripe."""
 

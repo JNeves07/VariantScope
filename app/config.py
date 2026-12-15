@@ -40,10 +40,10 @@ class Settings:
     ncbi_api_key: str | None
     ncbi_email: str | None
     cors_origins: tuple[str, ...]
-    stripe_secret_key: str
-    stripe_webhook_secret: str
-    plano_gratuito_limite_briefs: int
-    plano_gratuito_limite_alertas: int
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    plano_gratuito_limite_briefs: int = 10
+    plano_gratuito_limite_alertas: int = 3
     versao: str = VERSAO
 
     @property
