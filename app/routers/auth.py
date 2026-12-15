@@ -1,12 +1,12 @@
 """Autenticação de usuários: cadastro, login e perfil."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from .. import db
 from ..config import settings
-from ..schemas import CadastroIn, LoginIn, TokenOut, MeOut
-from ..security import criar_token, hash_senha, verificar_senha, exigir_usuario
+from ..schemas import CadastroIn, LoginIn, MeOut, TokenOut
+from ..security import criar_token, exigir_usuario, hash_senha, verificar_senha
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 

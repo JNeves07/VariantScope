@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from .cache import criar_cache
 from .config import settings
 from .http import Http
-from .routers import admin, alertas, auth, brief, health, paywall, pastas
+from .routers import admin, alertas, auth, brief, health, pastas, paywall
 
 STATIC = Path(__file__).resolve().parent.parent / "frontend"
 _hits: dict[str, deque] = defaultdict(deque)

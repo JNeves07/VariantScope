@@ -16,8 +16,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .config import settings
-
 log = logging.getLogger(__name__)
 
 Params = Mapping[str, Any] | Sequence[Any] | None
